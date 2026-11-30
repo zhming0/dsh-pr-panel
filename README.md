@@ -26,7 +26,7 @@ Only the stateless helpers and third-party libraries are regular dependencies.
 
 ## Requirements
 
-- DSH `0.2.2-rc.2` (the version this package was built against)
+- DSH `0.2.3-alpha.3` (the version this package was built against)
 - The Web profile
 - A GitHub token with repository read access, and `repo` scope for review and
   merge actions
@@ -92,9 +92,11 @@ To use a GitHub Enterprise host, add the host to the row config:
 
 ## What you get
 
-- A PR tab in the right sidebar, a header button, and Session-row status icons.
-- PR cards with state, checks, review decision, unresolved threads,
-  mergeability, and changed lines.
+- A Change requests section in the Session panel, the Code review page's
+  Review requested, Created by me, and Involving me lists, and Session-row
+  status icons.
+- Change request cards with state, checks, review decision, unresolved threads,
+  mergeability, auto-merge, and changed lines.
 - A diff view with a file tree, search, folded context, one- and two-column
   layouts, line selection, review comments, pending reviews, and
   approve/request-changes.
@@ -120,8 +122,11 @@ available in this bundle.
 | `timeoutMs` | `30000` | Deadline for one HTTP request. |
 | `maxOutputBytes` | `8388608` | Maximum response body and combined check, commit, or review payload. |
 | `maxReviewThreads` | `1000` | Most review threads counted in one status read and read in one review read. |
+| `snapshotBatchSize` | `8` | Most pull requests one status query reads. |
+| `briefBatchSize` | `25` | Most pull requests one brief query reads. |
 | `maxCommits` | `250` | Most commits one commit listing returns. |
 | `maxViewedFiles` | `3000` | Most files whose viewed marks one read lists. |
+| `maxViewerItems` | `50` | Most pull requests one viewer list read returns, at most GitHub's search page size of 100. |
 
 ## How it works
 
@@ -138,6 +143,18 @@ expects (`auth status`, `api`, `pr diff`, `pr ready`) on top of `fetch`,
 including GraphQL variables, mutation bodies on stdin, and compare reads. That
 kept the upstream GraphQL queries, status mapping, review threads, viewed
 marks, and review writer unchanged. See `src/github-runner.ts`.
+
+Since DSH 0.2.2-rc.3, `forge-session` binds change requests from the commands a
+forge provider registers instead of recognizing `gh` itself. This bundle
+replaces the upstream GitHub provider, so its row registers the upstream `gh`
+command rule (`src/github/commands.ts`) through `ctx.forgeSession`. Without
+that rule, `gh pr create`, `gh pr view/edit/checkout`, and `gh api` would no
+longer bind pull requests; `git push` discovery and explicit tracking are
+unaffected.
+
+The provider also serves the review page's lists of the signed-in user's open
+pull requests, the description and activity reads, and automatic merge, which
+the 0.2.3 panel asks for; those reads go through the same HTTP runner.
 
 One local behavior stays on top of the copy: `mapHeadResponse` binds a
 discovered pull request to the repository name GitHub reports, so a rename or
