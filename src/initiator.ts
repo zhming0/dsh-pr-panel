@@ -11,18 +11,23 @@
 import { symbols, type Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { ForgePanelController } from '@deepseek-ai/dsh-experimental-client-ui-forge'
-import type { Session } from '@deepseek-ai/dsh-session'
+import type { Session, SessionId } from '@deepseek-ai/dsh-session'
 
-/** Methods whose first argument is a Session and whose work touches the sandbox. */
+/**
+ * Methods whose first argument names a Session, either as the Session or as its
+ * id, and whose work touches the sandbox.
+ */
 const SESSION_METHODS = [
-  'branches',
+  'worktreeBases',
   'diffBases',
   'track',
   'dismiss',
   'refresh',
+  'revisit',
   'localDiff',
   'localCommits',
   'localText',
+  'localWrite',
   'changeRequestChecks',
   'changeRequestCommits',
   'changeRequestDiff',
@@ -34,6 +39,7 @@ const SESSION_METHODS = [
   'submitReview',
   'markReady',
   'merge',
+  'setAutoMerge',
   'rerunChecks',
   'requestReviews',
   'reviewerCandidates',
@@ -47,8 +53,19 @@ const SESSION_METHODS = [
   'continueInProject',
 ] as const
 
-type SessionMethod = (session: Session, ...args: never[]) => unknown
+type SessionKey = Session | SessionId
+type SessionMethod = (session: SessionKey, ...args: never[]) => unknown
 type Agents = Pick<Context['agents'], 'get' | 'withInitiator'>
+
+/**
+ * The Session a panel method's first argument names; some methods take the id
+ * instead of the Session.
+ * @param key - Session or Session id.
+ * @returns the id.
+ */
+function sessionIdOf(key: SessionKey): SessionId {
+  return typeof key === 'string' ? key : key.id
+}
 
 /**
  * Run a panel call under the Session's Agent, or unchanged when the Agent is
@@ -60,29 +77,34 @@ type Agents = Pick<Context['agents'], 'get' | 'withInitiator'>
  */
 function wrapMethod(panel: ForgePanelController, agents: Agents, name: string): SessionMethod {
   const original = Reflect.get(panel, name) as SessionMethod
-  return function (session: Session, ...args: never[]): unknown {
-    const agent = agents.get(session.id)
+  return function (session: SessionKey, ...args: never[]): unknown {
+    const agent = agents.get(sessionIdOf(session))
     if (agent === undefined) return original.call(panel, session, ...args)
     return agents.withInitiator(agent, () => original.call(panel, session, ...args))
   }
 }
 
 /**
- * Wrap `follow` so each pull from the async generator, including the first one
- * that constructs the panel and starts its inspection, runs under the Agent.
+ * Wrap a stream of panel updates so the call that starts it and each pull,
+ * which does the inspection, run under the Session's Agent.
  * @param panel - live panel service instance.
  * @param agents - agent registry.
+ * @param name - method name.
  * @returns the wrapped stream method.
  */
-function wrapFollow(panel: ForgePanelController, agents: Agents): ForgePanelController['follow'] {
-  const original = panel.follow.bind(panel)
-  return async function* follow(session: Session, signal: AbortSignal) {
+function wrapStream(
+  panel: ForgePanelController,
+  agents: Agents,
+  name: 'follow' | 'changesLens',
+): (session: Session, ...args: never[]) => AsyncGenerator<never> {
+  const original = Reflect.get(panel, name) as (key: SessionKey, ...args: never[]) => AsyncIterable<never>
+  return async function* stream(session: Session, ...args: never[]) {
     const agent = agents.get(session.id)
     if (agent === undefined) {
-      yield* original(session, signal)
+      yield* original.call(panel, session, ...args)
       return
     }
-    const iterator = original(session, signal)[Symbol.asyncIterator]()
+    const iterator = agents.withInitiator(agent, () => original.call(panel, session, ...args))[Symbol.asyncIterator]()
     try {
       while (true) {
         const next = await agents.withInitiator(agent, () => iterator.next())
@@ -112,12 +134,15 @@ export function apply(ctx: Context): void {
       })
       wrapped.push(method)
     }
-    Object.defineProperty(panel, 'follow', {
-      configurable: true,
-      writable: true,
-      value: wrapFollow(panel, agents),
-    })
-    wrapped.push('follow')
+    for (const stream of ['follow', 'changesLens'] as const) {
+      if (typeof Reflect.get(panel, stream) !== 'function') continue
+      Object.defineProperty(panel, stream, {
+        configurable: true,
+        writable: true,
+        value: wrapStream(panel, agents, stream),
+      })
+      wrapped.push(stream)
+    }
     scope.effect(() => () => {
       for (const method of wrapped) Reflect.deleteProperty(panel, method)
     })
