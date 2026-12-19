@@ -27,7 +27,7 @@ Only the stateless helpers and third-party libraries are regular dependencies.
 
 ## Requirements
 
-- DSH `0.3.0-rc.1` (the version this package was built against)
+- DSH `0.3.0-rc.4` (the version this package was built against)
 - The Web profile
 - A GitHub token with repository read access, and `repo` scope for review and
   merge actions
