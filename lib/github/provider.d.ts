@@ -1,5 +1,5 @@
 /** GitHub implementation of the forge provider contract. */
-import type { AutoMergeRequest, BranchUpdateRequest, ChangeRequestActivity, ChangeRequestBrief, ChangeRequestDescription, ChangeRequestKey, ChangeRequestRef, ChangeRequestSnapshot, ForgeActionFailure, ForgeCommitList, ForgeFailure, ForgeViewerCapability, ForgeViewerFilter, ForgeViewerList, ForgeViewerQuery, ForgeProvider, ForgeReadiness, ForgeRepository, ForgeRerunRequest, ForgeReviewData, ForgeReviewerCandidate, ForgeReviewersRequest, ForgeReviewRequest, ForgeReviewResult, ForgeReviewWrite, ForgeReviewWriteResult, ForgeViewedFiles, ForgeViewedRequest, MergeRequest } from '@deepseek-ai/dsh-experimental-forge';
+import type { AutoMergeRequest, BranchUpdateRequest, ChangeRequestActivity, ChangeRequestBrief, ChangeRequestDescription, ChangeRequestKey, ChangeRequestRef, ChangeRequestSnapshot, ForgeActionFailure, ForgeActionProvider, ForgeCodeProvider, ForgeCommitList, ForgeDiscussionProvider, ForgeFailure, ForgeReviewProvider, ForgeStatusProvider, ForgeViewerFilter, ForgeViewerList, ForgeViewerProvider, ForgeViewerQuery, ForgeProvider, ForgeReadiness, ForgeRepository, ForgeRerunRequest, ForgeReviewData, ForgeReviewerCandidate, ForgeReviewersRequest, ForgeReviewRequest, ForgeReviewResult, ForgeReviewWrite, ForgeReviewWriteResult, ForgeViewedFiles, ForgeViewedRequest, MergeRequest } from '@deepseek-ai/dsh-experimental-forge';
 import type { GhRunner } from './gh.js';
 /** Bounds on what one read retains or counts, and on the pull requests one status query reads. */
 export interface GitHubLimits {
@@ -26,10 +26,13 @@ export declare class GitHubProvider implements ForgeProvider {
     readonly hosts: readonly string[];
     readonly label = "GitHub";
     readonly changeRequestNoun = "pull-request";
-    readonly viewer: ForgeViewerCapability;
+    readonly status: ForgeStatusProvider;
+    readonly actions: ForgeActionProvider;
+    readonly code: ForgeCodeProvider;
+    readonly review: ForgeReviewProvider;
+    readonly discussion: ForgeDiscussionProvider;
+    readonly viewer: ForgeViewerProvider;
     private readonly served;
-    readonly snapshotBatchSize: number;
-    readonly briefBatchSize: number;
     submitReview(ref: ChangeRequestRef, request: ForgeReviewRequest, signal: AbortSignal): Promise<ForgeReviewResult>;
     /**
      * Read the review threads of a pull request at `headSha` through GraphQL, each page naming the head it was read at.
@@ -103,7 +106,7 @@ export declare class GitHubProvider implements ForgeProvider {
      */
     fetchBriefs(refs: readonly ChangeRequestRef[], signal: AbortSignal): Promise<ReadonlyMap<ChangeRequestKey, ChangeRequestBrief | ForgeFailure>>;
     fetchChecks(ref: ChangeRequestRef, signal: AbortSignal): Promise<ChangeRequestSnapshot | ForgeFailure>;
-    findByHead(repository: ForgeRepository, branch: string, signal: AbortSignal): Promise<readonly ChangeRequestRef[]>;
+    findByHead(repository: ForgeRepository, branch: string, signal: AbortSignal): Promise<readonly ChangeRequestRef[] | ForgeFailure>;
     /**
      * Mark a draft pull request ready for review with `gh pr ready`; one that
      * is already ready stays ready.

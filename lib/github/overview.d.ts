@@ -39,7 +39,7 @@ export declare function requestGitHubReviews(read: GraphqlReader, write: Graphql
  * @param request - update method and the head commit the user confirmed.
  * @param signal - cancellation of both requests.
  * @returns undefined once GitHub accepted the update, `stale` when the head moved, or why GitHub refused.
- * @throws when `request.headSha` is not a full commit object name.
+ * @throws ForgeError `FORGE_INVALID_ARGUMENT` when `request.headSha` is not a full commit object name.
  */
 export declare function updateGitHubBranch(read: GraphqlReader, write: GraphqlWriter, ref: ChangeRequestRef, request: BranchUpdateRequest, signal: AbortSignal): Promise<ForgeActionFailure | undefined>;
 /**
@@ -54,7 +54,8 @@ export declare function updateGitHubBranch(read: GraphqlReader, write: GraphqlWr
  * @param signal - cancellation of every request.
  * @returns undefined once GitHub accepted the change, `stale` when the head moved, or why GitHub refused or did not
  * confirm it.
- * @throws when the head commit of a request that turns auto-merge on is not a full commit object name.
+ * @throws ForgeError `FORGE_INVALID_ARGUMENT` when the head commit of a request that turns auto-merge on is not a full
+ * commit object name.
  */
 export declare function setGitHubAutoMerge(read: GraphqlReader, write: GraphqlWriter, ref: ChangeRequestRef, request: AutoMergeRequest, signal: AbortSignal): Promise<ForgeActionFailure | undefined>;
 /**

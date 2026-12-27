@@ -558,21 +558,23 @@ export function mapPullRequestCommitsResponse(body: unknown): PullRequestCommits
  * @param body - parsed JSON printed by `gh api graphql`.
  * @param repository - repository that was queried.
  * @param branch - head branch that was queried.
- * @returns open non-fork change requests for `branch`, or none when it is the default branch.
- * @throws when the response is malformed or the repository is not visible.
+ * @returns open non-fork change requests for `branch`, or none when it is the default branch; a `not-found` failure
+ * when the signed-in user cannot see the repository; undefined when the response lacks the fields of the lookup.
  */
-export function mapHeadResponse(body: unknown, repository: ForgeRepository, branch: string): ChangeRequestRef[] {
+export function mapHeadResponse(
+  body: unknown, repository: ForgeRepository, branch: string,
+): ChangeRequestRef[] | ForgeFailure | undefined {
   const parsed = headSchema.safeParse(body)
-  if (!parsed.success) throw new Error('forge-github: unexpected GitHub response to the head branch lookup')
+  if (!parsed.success) return undefined
   const found = parsed.data.data.repository
-  if (found === null) throw new Error(`forge-github: repository ${repository.owner}/${repository.name} is not visible`)
+  if (found === null) return { code: 'not-found', message: `forge-github: repository ${repository.owner}/${repository.name} is not visible` }
   if (found.defaultBranchRef?.name === branch) return []
   // GitHub answers with the canonical name after a rename or transfer. The
   // Session remote may still use the old one, and binding by it would show
   // the same change request twice.
   const [owner, name, extra] = found.nameWithOwner.split('/')
   if (owner === undefined || name === undefined || extra !== undefined || !isSegment(owner) || !isSegment(name)) {
-    throw new Error(`forge-github: unexpected repository name ${JSON.stringify(found.nameWithOwner)}`)
+    return { code: 'unavailable', message: `forge-github: unexpected repository name ${JSON.stringify(found.nameWithOwner)}` }
   }
   const canonical = { ...repository, owner, name }
   return found.pullRequests.nodes.filter(node => !node.isCrossRepository).map(node => ({ repository: canonical, number: node.number }))

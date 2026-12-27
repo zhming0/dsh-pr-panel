@@ -17,6 +17,6 @@ export type GhTextReader = (args: readonly string[], signal: AbortSignal) => Pro
  * @param head - commit the patch ends at.
  * @param signal - cancellation of the read.
  * @returns the patch with `a/` and `b/` path prefixes, or why GitHub did not provide it.
- * @throws when `base` or `head` is not a full commit object name.
+ * @throws ForgeError `FORGE_INVALID_ARGUMENT` when `base` or `head` is not a full commit object name.
  */
 export declare function readComparison(read: GhTextReader, repository: ForgeRepository, base: string, head: string, signal: AbortSignal): Promise<string | ForgeFailure>;

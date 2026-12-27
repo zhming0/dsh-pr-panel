@@ -1,3 +1,5 @@
+import { Context } from '@deepseek-ai/cordis'
+import ForgeService from '@deepseek-ai/dsh-experimental-forge'
 import { describe, expect, it } from 'vitest'
 import type { ChangeRequestRef } from '@deepseek-ai/dsh-experimental-forge'
 import { GitHubProvider } from '../src/github/provider.js'
@@ -13,6 +15,16 @@ const limits = {
 }
 
 describe('GitHubProvider', () => {
+  it('registers with the forge registry', async () => {
+    const ctx = new Context()
+    const fiber = await ctx.plugin(ForgeService, {})
+    const provider = new GitHubProvider(async () => ({ exitCode: 0, stdout: '', stderr: '' }), ['github.com'], limits)
+    const handle = ctx.forge.register(provider)
+    expect(ctx.forge.describe('github')).toEqual({ forge: 'github', label: 'GitHub', changeRequestNoun: 'pull-request' })
+    await handle()
+    await fiber.dispose()
+  })
+
   it('recognizes GitHub remotes and pull request URLs', () => {
     const provider = new GitHubProvider(async () => ({ exitCode: 0, stdout: '', stderr: '' }), ['github.com'], limits)
     expect(provider.repositoryFromRemote('git@github.com:zhming0/dsh-workbench.git')).toEqual(ref.repository)
@@ -25,9 +37,24 @@ describe('GitHubProvider', () => {
     expect(provider.hosts).toEqual(['github.com', 'ghe.example.com'])
     expect(provider.label).toBe('GitHub')
     expect(provider.changeRequestNoun).toBe('pull-request')
+    expect(provider.status.snapshotBatchSize).toBe(8)
+    expect(provider.status.briefs?.briefBatchSize).toBe(25)
+    expect(provider.status.briefs?.fetchBriefs).toBeTypeOf('function')
+    expect(provider.status.fetchChecks).toBeTypeOf('function')
+    expect(provider.actions.reviewers?.requestReviews).toBeTypeOf('function')
+    expect(provider.actions.reviewers?.reviewerCandidates).toBeTypeOf('function')
+    expect(provider.code.history?.commits).toBeTypeOf('function')
+    expect(provider.code.history?.compare).toBeTypeOf('function')
+    expect(provider.review.viewed?.viewedFiles).toBeTypeOf('function')
+    expect(provider.review.viewed?.setViewed).toBeTypeOf('function')
+    expect(provider.discussion.readDescription).toBeTypeOf('function')
+    expect(provider.discussion.readActivity).toBeTypeOf('function')
+    expect(provider.discussion.addComment).toBeTypeOf('function')
     expect(provider.viewer?.hosts).toEqual(['github.com', 'ghe.example.com'])
     expect(provider.viewer?.filters).toEqual(new Set(['review-requested', 'authored', 'involved']))
     expect(provider.viewer?.maxItems).toBe(50)
+    expect(provider.viewer?.list).toBeTypeOf('function')
+    expect(provider.viewer?.count).toBeTypeOf('function')
   })
 
   it('reports readiness from the auth command', async () => {

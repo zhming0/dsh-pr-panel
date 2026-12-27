@@ -18,7 +18,7 @@ export declare const UNMARK_VIEWED_MUTATION = "mutation($id: ID!, $path: String!
  * @param limit - most files listed.
  * @param signal - cancellation of every page.
  * @returns the marks at `headSha`, `stale` once the head is another commit, or why GitHub did not list them.
- * @throws when `headSha` is not a full commit object name.
+ * @throws ForgeError `FORGE_INVALID_ARGUMENT` when `headSha` is not a full commit object name.
  */
 export declare function readViewed(read: GraphqlReader, ref: ChangeRequestRef, headSha: string, limit: number, signal: AbortSignal): Promise<ForgeViewedFiles | ForgeFailure>;
 /**
@@ -31,6 +31,6 @@ export declare function readViewed(read: GraphqlReader, ref: ChangeRequestRef, h
  * @param request - the file, its mark, and the head commit the user saw.
  * @param signal - cancellation of both requests.
  * @returns undefined once GitHub saved the mark, `stale` when the head moved, or why GitHub refused.
- * @throws when `request.headSha` is not a full commit object name.
+ * @throws ForgeError `FORGE_INVALID_ARGUMENT` when `request.headSha` is not a full commit object name.
  */
 export declare function writeViewed(read: GraphqlReader, write: GraphqlWriter, ref: ChangeRequestRef, request: ForgeViewedRequest, signal: AbortSignal): Promise<ForgeActionFailure | undefined>;

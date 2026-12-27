@@ -20,7 +20,8 @@ export declare function isSegment(value: string): boolean;
  * a GraphQL document, a `gh` argument, or an API path.
  * @param ref - pull request on a GitHub host.
  * @returns its repository.
- * @throws when the owner or name is not a permitted segment or the number is not a positive integer.
+ * @throws ForgeError `FORGE_INVALID_ARGUMENT` when the owner or name is not a permitted segment or the number is not a
+ * positive integer.
  */
 export declare function checkedRepository(ref: ChangeRequestRef): ForgeRepository;
 /**
