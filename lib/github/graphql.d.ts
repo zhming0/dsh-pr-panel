@@ -137,10 +137,10 @@ export declare function mapPullRequestCommitsResponse(body: unknown): PullReques
  * @param body - parsed JSON printed by `gh api graphql`.
  * @param repository - repository that was queried.
  * @param branch - head branch that was queried.
- * @returns open non-fork change requests for `branch`, or none when it is the default branch.
- * @throws when the response is malformed or the repository is not visible.
+ * @returns open non-fork change requests for `branch`, or none when it is the default branch; a `not-found` failure
+ * when the signed-in user cannot see the repository; undefined when the response lacks the fields of the lookup.
  */
-export declare function mapHeadResponse(body: unknown, repository: ForgeRepository, branch: string): ChangeRequestRef[];
+export declare function mapHeadResponse(body: unknown, repository: ForgeRepository, branch: string): ChangeRequestRef[] | ForgeFailure | undefined;
 /**
  * Read the workflow run database id from a check's rerun identity.
  * @param id - identity a snapshot of this provider named.

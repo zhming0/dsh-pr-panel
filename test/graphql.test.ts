@@ -27,7 +27,9 @@ describe('mapHeadResponse', () => {
   })
 
   it('rejects a repository name that is not owner/name', () => {
-    expect(() => mapHeadResponse(headBody('zhming0'), queried, 'refactor/feature-folders'))
-      .toThrow('unexpected repository name')
+    expect(mapHeadResponse(headBody('zhming0'), queried, 'refactor/feature-folders')).toEqual({
+      code: 'unavailable',
+      message: 'forge-github: unexpected repository name "zhming0"',
+    })
   })
 })
